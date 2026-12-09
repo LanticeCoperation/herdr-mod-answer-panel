@@ -1,0 +1,7 @@
+{
+  "place": "none",
+  "title": "HTML 回答",
+  "link_handlers": [
+    { "kind": "file", "pattern": "(?i)[\\\\/]\\.answer-me-with-html[\\\\/]pages[\\\\/][^\\\\/]+\\.html$" }
+  ]
+}
