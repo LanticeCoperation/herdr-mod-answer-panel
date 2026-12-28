@@ -1,14 +1,15 @@
 // "Answer me with HTML" pages in a Herdr pane instead of the browser.
 //  - props.watch: an invisible copy in the layout that watches the am pages folder and,
 //    when a page is written (am render / am patch), shows it in a viewer pane.
+//  - props.list: every page in the folder, newest first; a click shows one in the viewer pane.
 //  - otherwise: the viewer. 「圖」shows the page as the browser draws it (am export --png),
 //    「文」its Markdown source, drawn natively.
 import { View, div, image } from "gpui-kit";
 import { v_flex, h_flex, TextView } from "gpui-base";
-import { theme, props, settings, checking, watchFolder, panes, focused, run } from "herdr";
+import { theme, props, settings, checking, watchFolder, panes, focused, run, readTextFile, window } from "herdr";
 import {
   amHome, pagesDir, listPages, isPage, samePath, baseName, extractSource, titleOf,
-  toMarkdown, exportPng, readPage, showPage, current, openInBrowser,
+  toMarkdown, exportPng, readPage, showPage, current, openInBrowser, madeAt,
 } from "./core.js";
 
 // Length plus a cheap hash: enough to tell that a page was rewritten in place (am patch).
@@ -20,6 +21,7 @@ const fingerprint = (text) => {
 };
 
 const POLL_MS = 5000;
+const LIST_STEP = 50; // pages listed at a time
 
 export default class AmView extends View {
   init(_p, cx) {
@@ -27,6 +29,16 @@ export default class AmView extends View {
     this.watch = Boolean((props() ?? {}).watch);
     if (this.watch) {
       if (!checking()) this.startWatch(cx);
+      return;
+    }
+    this.list = Boolean((props() ?? {}).list);
+    if (this.list) {
+      this.pages = null; // not read yet
+      this.titles = new Map(); // path -> title
+      this.shown = LIST_STEP;
+      this.seen = current()?.n;
+      this.refresh(cx);
+      cx.timer.every(POLL_MS, (cx) => { if (window()?.visible !== false) this.refresh(cx); });
       return;
     }
     this.mode = localStorage.getItem("am-view.mode") === "text" ? "text" : "image";
@@ -82,6 +94,60 @@ export default class AmView extends View {
         }
       }
     });
+  }
+
+  // ---------------- list ----------------
+
+  refresh(cx) {
+    if (this.reading) return;
+    this.reading = true;
+    cx.spawn(async (cx) => {
+      try {
+        const now = await listPages();
+        if (now.join("|") !== this.pages?.join("|")) { this.pages = now; cx.notify(); }
+        for (const p of now.slice(0, this.shown)) {
+          if (this.titles.has(p)) continue;
+          const html = await readTextFile(p).catch(() => null);
+          // Half written: its title comes with the next round.
+          if (html && !/<\/title>/i.test(html)) continue;
+          this.titles.set(p, titleOf(html) || baseName(p));
+          cx.notify();
+        }
+      } finally {
+        this.reading = false;
+      }
+    });
+  }
+
+  renderList(cx) {
+    const t = theme(), cur = current(), pages = this.pages ?? [];
+    // A page made or rewritten just now: its title may have changed.
+    if (cur?.n !== this.seen) {
+      this.seen = cur?.n;
+      this.titles.delete(pages.find((p) => samePath(p, cur?.path)));
+      this.refresh(cx);
+    }
+    const row = (p, i) => {
+      const on = samePath(p, cur?.path);
+      return v_flex().id(`am-page-${i}`).relative().flex_none().px(14).py(8).gap(2).cursor_pointer()
+        .border_b(1).border_color(t.border).when(on, (d) => d.bg(t.selected)).hover((s) => s.bg(t.hover))
+        .on_click(() => showPage(p))
+        .when(on, (d) => d.child(div().absolute().left(0).top(0).bottom(0).w(3).bg(t.accent)))
+        .child(div().text_size(13).font_weight(on ? 700 : 500).text_color(t.foreground).child(this.titles.get(p) ?? baseName(p)))
+        .child(div().text_size(11).text_color(on ? t.foreground : t.dim).child(madeAt(p)));
+    };
+    return v_flex().id("am-list").size_full().min_h(0).overflow_hidden().bg(t.background).border(1).border_color(t.border)
+      .child(h_flex().h(42).flex_none().px(14).gap(8).items_center().border_b(1).border_color(t.border)
+        .child(div().flex_1().min_w(0).truncate().text_size(16).font_weight(700).text_color(t.foreground).child("HTML 回答"))
+        .child(div().flex_none().text_size(12).text_color(t.dim).child(pages.length ? `${pages.length} 頁` : "")))
+      .child(v_flex().id("am-list-body").flex_1().min_h(0).overflow_y_scrollbar()
+        .when(!pages.length, (d) => d.child(div().p(14).text_size(12).text_color(t.dim)
+          .child(this.pages ? "還沒有頁面。用 answer-me-with-html 產生後會列在這裡。" : "讀取中…")))
+        .children(pages.slice(0, this.shown).map(row))
+        .when(pages.length > this.shown, (d) => d.child(h_flex().id("am-list-more").flex_none().h(32).justify_center().items_center()
+          .text_size(12).text_color(t.muted).cursor_pointer().hover((s) => s.bg(t.hover))
+          .on_click((_e, cx) => { this.shown += LIST_STEP; this.refresh(cx); cx.notify(); })
+          .child(`再顯示 ${Math.min(LIST_STEP, pages.length - this.shown)} 頁`))));
   }
 
   // ---------------- viewer ----------------
@@ -158,6 +224,7 @@ export default class AmView extends View {
 
   render(cx) {
     if (this.watch) return div();
+    if (this.list) return this.renderList(cx);
     const t = theme();
     const cur = current();
     if (cur?.path && `${cur.path}|${cur.n}` !== this.loaded) this.load(cx, cur);

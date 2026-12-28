@@ -36,12 +36,13 @@ The pane has two parts, top to bottom. All colors come from `theme()`, so it fol
 
 - **One mod, `mods/am-view/`:** `mod.json`, `main.js` (the view), `core.js` (shared logic), `link.js` (link handler).
   - `mod.json`: `{"place": "none", "title": "HTML 回答", "link_handlers": [{"kind": "file", "pattern": "(?i)[\\\\/]\\.answer-me-with-html[\\\\/]pages[\\\\/][^\\\\/]+\\.html$"}]}`.
-- **`main.js` has two roles, chosen by its props:**
+- **`main.js` has three roles, chosen by its props:**
   - **Watcher** (`{watch: true}`): a 0px block in the person's layout, `{"id": "am-view-watch", "type": "block", "size": {"px": 0}, "content": {"mod": "am-view", "props": {"watch": true}}}`, as the last child of a column with no `gap` or `divider`, so it leaves no seam. It renders an empty `div()`.
     - Its loop waits for `watchFolder(~/.answer-me-with-html)` or 5 s, whichever comes first, and cancels the watch on timeout.
     - It then waits 400 ms for a burst of writes to settle, and lists the pages folder.
     - A page that wasn't in the last listing is new. A changed path that is a page is touched.
     - If neither, it compares a fingerprint (length plus a hash of every 7th character) of the page now shown, and reloads it if the fingerprint changed.
+  - **List** (`{list: true}`, optional): a layout block with every page in the folder, newest first, 50 at a time: a 42px header `HTML 回答` with `12 頁`, then rows of title (13px) and `12/28 14:09` (11px `dim`, from the stamp in the name). The page on screen has the `selected` fill and a 3px `accent` bar. A click runs `showPage`. It lists the folder every 5 s and reads each title once, again when that page is rewritten.
   - **Viewer** (no props): the pane. It reads shared `am-view.page` = `{path, n}` in `render`; a new `path|n` starts a load.
 - **`core.js`:**
   - `pagesDir()`: `pages_dir` from `~/.answer-me-with-html/config.json`, else `~/.answer-me-with-html/pages`. Pages are `<slug>-YYYYMMDD-HHMMSS[-n].html`, sorted newest first by that stamp.

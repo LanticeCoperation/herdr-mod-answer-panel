@@ -28,6 +28,11 @@ export async function pagesDir() {
 // Page files: <slug>-YYYYMMDD-HHMMSS[-n].html. Newest first.
 const stampOf = (name) => (/(\d{8}-\d{6})(?:-(\d+))?\.html$/i.exec(name) ?? []).slice(1).join("-");
 export const baseName = (p) => slash(p).split("/").pop();
+// "12/28 14:09" from the stamp in a page's name; "" when it has none.
+export const madeAt = (p) => {
+  const m = /^\d{4}(\d\d)(\d\d)-(\d\d)(\d\d)/.exec(stampOf(baseName(p)));
+  return m ? `${Number(m[1])}/${Number(m[2])} ${m[3]}:${m[4]}` : "";
+};
 export async function listPages() {
   const dir = await pagesDir();
   let names = [];

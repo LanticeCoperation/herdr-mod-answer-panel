@@ -12,6 +12,7 @@ in a pane beside your terminal, instead of opening the browser.
 - `文` switches to a text version, drawn natively and selectable. `100%` shows the page at full size.
   `⤢` zooms the pane, `◀ ▶` steps through earlier pages, and `瀏覽器` still opens the browser when you want it.
 - Ctrl-click (Cmd-click) a page link in the terminal to open it in the pane.
+- Optional: a block with `{ "mod": "am-view", "props": { "list": true } }` anywhere in your layout lists every page; a click opens one.
 
 How it's built, and how to rebuild it from scratch: [RECIPE.md](RECIPE.md).
 
