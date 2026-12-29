@@ -14,7 +14,7 @@ The pane has two parts, top to bottom. All colors come from `theme()`, so it fol
   - Seven buttons, each 24px high, 8px side padding, radius 4, 12px text, 1px `border` outline (`accent` outline, `accent` text and `selected` fill when active; `dim` text when disabled; `hover` fill on hover):
     - `◀` older page and `▶` newer page, through the pages in the skill's folder, newest first.
     - `圖` picture mode and `文` text mode; the active one is lit.
-    - `100%`: picture mode at the page's real size (1200 CSS px wide) with sideways scrolling; lit when on, disabled in text mode.
+    - `100%`: picture mode at the page's real size (1200 CSS px wide), scrolling both ways with always-visible scrollbars; lit when on, disabled in text mode.
     - `⤢` zooms the pane to the whole tab (`⤡` and lit while zoomed).
     - `瀏覽器` opens the page in the system browser.
 - **Body**, background `background`, scrolls vertically (both ways when `100%` is on).
@@ -76,6 +76,7 @@ The pane has two parts, top to bottom. All colors come from `theme()`, so it fol
 - On Windows an `am patch` (same file rewritten) can arrive as an event for the folder, not the file. Compare a fingerprint of the page on screen.
 - `image()` resolves paths against the Herdr home and caches by path. Keep the PNGs under the home, outside `mods/` (saves there hot-reload the mod), and write each export to a new folder.
 - `am export` draws a 1200 CSS px page at 2x. Fitted into half a window, the text is small; that is what `⤢` and `100%` are for.
+- Do not use `overflow_scrollbar()` for `100%`: it squeezes the content to the pane's height, so nothing scrolls down. Use `overflow_scroll()` plus a `Scrollbar.new(<same id>)` in a relative box.
 - `am export` needs Chrome, Chromium or Edge (`AM_CHROME` if it is somewhere unusual). Without one the pane falls back to text.
 - `fs/promises` has no `stat`: order pages by the time stamp in their names, not by modification time.
 - The first time Herdr sees a mod with `link_handlers`, it adds it to the shown personal layout's `link_handlers`. It may also dock a visible copy of the mod (a 320px block at the layout's root). Delete that block. Other personal layouts need `"link_handlers": ["am-view"]` added by hand.
@@ -90,5 +91,5 @@ The pane has two parts, top to bottom. All colors come from `theme()`, so it fol
 - `am render` of a page with a table, a callout and a `flow` diagram opens the pane to the right within 5 s, drawn as in the browser, and `herdr-app status` still shows the terminal's pane as `focused_pane`.
 - A second `am render` shows in the same pane; no second pane appears.
 - `am patch` on the page on screen refreshes the pane with the new content.
-- `文` shows the text version with `✓` / `!` in the table and the callout as a quote; `100%` shows the page at full size with sideways scrolling; `⤢` zooms the pane.
+- `文` shows the text version with `✓` / `!` in the table and the callout as a quote; `100%` shows the page at full size, scrolling both ways with a scrollbar on each axis; `⤢` zooms the pane.
 - `am config get open` prints `off`, and no browser window opens.

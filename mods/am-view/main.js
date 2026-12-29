@@ -5,7 +5,7 @@
 //  - otherwise: the viewer. 「圖」shows the page as the browser draws it (am export --png),
 //    「文」its Markdown source, drawn natively.
 import { View, div, image } from "gpui-kit";
-import { v_flex, h_flex, TextView } from "gpui-base";
+import { v_flex, h_flex, TextView, Scrollbar } from "gpui-base";
 import { theme, props, settings, checking, watchFolder, panes, focused, run, readTextFile, window } from "herdr";
 import {
   amHome, pagesDir, listPages, isPage, samePath, baseName, extractSource, titleOf,
@@ -268,10 +268,11 @@ export default class AmView extends View {
       body = div().p(16).text_size(13).text_color(t.muted)
         .child("等待 answer-me-with-html 產生頁面。新頁面會自動顯示在這裡。");
     } else if (showImages) {
-      body = v_flex().children(
+      // am export draws at 2x: s.w / 2 is the page's own CSS width.
+      const widthOf = (s) => (this.actual ? Math.max(w, s.w / 2) : w);
+      body = v_flex().w(Math.max(...page.slices.map(widthOf))).flex_none().children(
         page.slices.map((s, i) => {
-          // am export draws at 2x: s.w / 2 is the page's own CSS width.
-          const iw = this.actual ? Math.max(w, s.w / 2) : w;
+          const iw = widthOf(s);
           return image(s.path).w(iw).h(Math.round((iw * s.h) / s.w)).flex_none().id(`am-slice-${i}`);
         }),
       );
@@ -302,6 +303,11 @@ export default class AmView extends View {
         }
       })
       .child(header)
-      .child(div().id("am-scroll").flex_1().min_h(0).when(Boolean(showImages && this.actual), (d) => d.overflow_scrollbar()).when(!(showImages && this.actual), (d) => d.overflow_y_scrollbar()).child(body));
+      .child(showImages && this.actual
+        // Not overflow_scrollbar(): it squeezes the content to the pane's height, so nothing scrolls down.
+        ? div().relative().flex_1().min_h(0).w_full()
+            .child(div().id("am-scroll-actual").size_full().overflow_scroll().child(body))
+            .child(Scrollbar.new("am-scroll-actual").mode("always").absolute().inset_0())
+        : div().id("am-scroll").flex_1().min_h(0).overflow_y_scrollbar().child(body));
   }
 }
